@@ -2,24 +2,32 @@
 <html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ProxyPilot · Routing</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0c141c;color:#f1f5f8;font:15px/1.5 system-ui,sans-serif}
-main,header{width:min(1040px,93%);margin:auto}header,.row,form,section,.head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-header{height:82px;border-bottom:1px solid #293745}header strong{font-size:21px;letter-spacing:-.7px}svg{width:34px}
-small,p,label,footer{color:#acbdcd}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.3px;margin:42px 0 0}
-p{margin:6px 0 25px}.push{margin-left:auto}button,input,select{border:1px solid #3c5163;background:#111e29;border-radius:8px;color:inherit;padding:11px 14px;font:inherit;min-width:0;max-width:100%}
-button{cursor:pointer;font-weight:600}button:hover{border-color:#57dcca}button:focus-visible,input:focus-visible{outline:2px solid #57dcca}
-.primary{color:#091d1b;background:#67e1cb;border-color:transparent}form,section{background:#152331;padding:20px;border-radius:14px}
-form{align-items:flex-end}label{display:grid;gap:6px;font-size:14px}label input,label select{color:#fff;font-size:15px}.grow{flex:1;min-width:min(205px,100%)}.check{display:flex;align-items:center;height:45px}
-input[type=checkbox]{accent-color:#67e1cb;width:17px;height:17px}
-.head{margin:32px 0 14px}.head strong{font-size:18px}.row{padding:16px 4px;border-top:1px solid #293745}.row div{overflow-wrap:anywhere}
-.row button{padding:7px 10px;font-size:13px}.row span{border-radius:20px;padding:4px 12px;color:#65e4d1;background:#173634;font-size:13px;font-weight:600}
-.row .direct{background:#402e21;color:#ffc581}.row .socks{background:#232e50;color:#adc4ff}.muted{opacity:.65}
-section{margin:30px 0 16px}footer{margin-bottom:40px;font-size:13px}#msg{color:#ffc581;min-height:23px;margin-top:8px}
-@media(max-width:650px){.row .grow{min-width:100%}.head input{width:100%}form label:not(.check){width:100%}header{gap:7px}}
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f5;color:#302e29;font:14px/1.45 system-ui,sans-serif}
+main,header{width:min(1020px,93%);margin:auto}
+header,.row,form,section,.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{height:64px;border-bottom:1px solid #dedbd2}header strong{font: bold 22px Georgia,serif;letter-spacing:-.7px}svg{width:29px}
+small,p,label,footer{color:#706c64}h1{font:normal clamp(27px,4vw,36px) Georgia,serif;letter-spacing:-1px;margin:27px 0 0}
+p{margin:6px 0 19px}.push{margin-left:auto}
+button,input,select{border:1px solid #d6d2c8;background:#fffefa;border-radius:7px;color:inherit;padding:8px 10px;font:inherit;min-width:0;max-width:100%}
+button,summary{cursor:pointer;font-weight:500}button:hover{background:#eeeae1}*:focus-visible{outline:2px solid #b75635;outline-offset:2px}
+.primary{color:white;background:#ad4929;border-color:transparent}.primary:hover{background:#89391f}
+form,section{background:#f3f1ea;border:1px solid #e6e2d9;padding:14px;border-radius:12px}
+form{align-items:flex-end}label{display:grid;gap:4px;font-size:12px}label input,label select{color:#302e29;font-size:14px}.grow{flex:1;min-width:min(185px,100%)}.check{display:flex;align-items:center;height:38px}
+input[type=checkbox]{accent-color:#ad4929;width:16px;height:16px}
+.head{margin:10px 0}.head strong{font-size:14px}.head input{padding:6px 10px}
+.row{padding:6px 3px;border-top:1px solid #e4e1d9;gap:5px;font-size:13px}.row div{overflow-wrap:anywhere;font-weight:600}
+.row small{font-weight:400;font-size:12px}.row button{padding:5px 8px;font-size:12px;background:transparent;border-color:transparent}.row button:hover{background:#ece8dd}.row button:last-child{color:#a44028}
+.row span{border-radius:6px;padding:3px 8px;color:#32604c;background:#e1eee6;font-size:12px;font-weight:500;margin-right:8px}
+.row .direct{background:#fae8da;color:#93411f}.row .socks{background:#e5eafa;color:#364f83}.muted{opacity:.68}
+section{margin:22px 0 16px}footer{margin:18px 0 40px;font-size:12px}#msg{color:#93411f;min-height:20px;margin-top:5px;font-size:13px}
+details{padding:9px 0;border-bottom:1px solid #e4e1d9;font-size:13px}summary{margin-bottom:5px}
+@media(min-width:850px){.row br{display:none}.row small{display:inline-block;margin-left:12px}}
+@media(max-width:650px){.row .grow{min-width:100%}.head input,form label:not(.check){width:100%}header{gap:7px}.row button{padding:8px 4px}.row span{margin-right:0}input,label input,label select{font-size:16px}.row{padding:9px 0}}
 </style>
-<header><svg viewBox="0 0 36 36" fill="none" stroke="#67e1cb" stroke-width="3"><path d="M5 29V17Q5 7 15 7H30M23 1l7 6-7 6M5 19h12q6 0 6 6v6"/><circle cx="23" cy="31" r="3" fill="#67e1cb"/></svg><strong>ProxyPilot</strong><small class="push">v0.2.0</small><button id="logout" hidden>Abmelden</button></header>
+<header><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#ffca05"/><rect x="2" y="2" width="28" height="28" rx="4" fill="none" stroke="#151515" stroke-width="1.5"/><path d="M5 20V5h6a5.5 5.5 0 0 1 0 11H9v4zm4-8h2a1.5 1.5 0 0 0 0-3H9zm8 8V5h6a5.5 5.5 0 0 1 0 11h-2v4zm4-8h2a1.5 1.5 0 0 0 0-3h-2zM5 23h16v-2l6 3.5-6 3.5v-2H5z" fill-rule="evenodd"/></svg><strong>ProxyPilot</strong><small class="push">v0.3.0</small><button id="logout" hidden>Abmelden</button></header>
 <main><h1>Domainregeln</h1>
-<p>Ohne passende Regel nutzt der Browser das normale Netz. Bei dir kann das der Router-VPN sein.</p>
+<p>Lege fest, welche Domains über den Proxy laufen. Für alle anderen gilt das Standardnetz.</p>
 <form id="editor">
 <label class="grow">Domain<input id="domain" required placeholder="example.de, example.com" maxlength="2048" autocapitalize="none" spellcheck="false"></label>
 <label>Verbindung<select id="mode"><option value="vpn">Standardnetz</option><option value="direct">Direkt über Proxy</option><option value="socks">SOCKS5</option></select></label>
@@ -29,13 +37,13 @@ section{margin:30px 0 16px}footer{margin-bottom:40px;font-size:13px}#msg{color:#
 <div id="msg" role="status"></div>
 <div class="head"><strong id="count">Regeln</strong><input class="push" id="search" type="search" placeholder="Domain suchen" aria-label="Domain suchen"></div>
 <div id="rows"></div>
-<section><div class="grow"><b>FoxyProxy · Remote PAC</b><br><small id="details"></small></div><button id="copy">PAC-Link kopieren</button></section>
+<section><div class="grow"><b>Automatische Proxy-Konfiguration</b><br><small id="details"></small></div><button id="copy">PAC-Link kopieren</button></section>
 <details><summary>Verbindung prüfen</summary>
 <p id="marker"></p>
 <button id="ips">Beide IPv4-Adressen bei ipify abfragen</button>
 <p id="results">Erst auf Klick kontaktieren Browser und Container api.ipify.org.</p></details>
 <details id="history" hidden><summary>Abgewiesene Proxy-Anfragen</summary><button id="load">Aktualisieren</button> <button id="clear">Leeren</button><div id="events"></div></details>
-<footer>Die spezifischste aktive Regel gewinnt. Direktzugriff kann deine Anschluss-IP offenlegen. Änderungen gelten für neue Verbindungen. Browser können die PAC-Datei zwischenspeichern.</footer></main>
+<footer>Die spezifischste aktive Regel gewinnt. Direktzugriff kann deine Anschluss-IP offenlegen. Änderungen gelten für neue Verbindungen. Ohne Browser-Synchronisierung können Änderungen verzögert ankommen.</footer></main>
 <script>
 const el=id=>document.getElementById(id);
 let state;
@@ -44,7 +52,7 @@ async function sync(method='GET',rule){
  try{
  const res=await fetch('/rules',{method,headers:{'X-ProxyPilot':'1','Content-Type':'application/json'},body:JSON.stringify(rule)});
  if(!res.ok)throw Error(res.status===400?'Bitte gib nur den Domainnamen ein, etwa example.org.':'Fehler beim Zugriff auf die Regeln ('+res.status+').');
- state=await res.json();draw();report(method==='GET'?'':'Regeln aktualisiert.');return true
+ state=await res.json();if(method!=='GET')document.dispatchEvent(new Event('proxypilot-rules'));draw();report(method==='GET'?'':'Regeln aktualisiert.');return true
  }catch(e){report(e.message);return false}
 }
 function active(r){return r.Enabled&&(!r.Expires||r.Expires>Date.now()/1000)}

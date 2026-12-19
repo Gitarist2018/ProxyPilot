@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "ProxyPilot",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Die aktuelle Domain prüfen oder alle gespeicherten Regeln in ProxyPilot verwalten.",
   "permissions": [
     "activeTab",
-    "storage"
+    "storage",
+    "alarms", "proxy", "scripting"
   ],
   "action": {
     "default_popup": "popup.html",
@@ -24,5 +25,11 @@
     "32": "pilot32.png",
     "48": "pilot48.png",
     "128": "pilot128.png"
-  }
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "optional_host_permissions": [
+    "https://*/*"
+  ]
 }

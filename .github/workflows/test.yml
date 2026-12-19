@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - run: node tests/match.cjs
       - run: go vet ./...
       - run: go test -race -v ./...
       - run: docker build -t proxypilot:test .
@@ -30,8 +31,26 @@ jobs:
           tag=ghcr.io/gitarist2018/proxypilot:$GITHUB_SHA-${{ matrix.runner }}
           docker tag proxypilot:test "$tag"
           docker push "$tag"
+  browser:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/pw"
+          source "$RUNNER_TEMP/pw/bin/activate"
+          pip install playwright==1.61.0
+          python -m playwright install chromium --no-shell
+          go build -o "$RUNNER_TEMP/pilot" .
+          mkdir -p data
+          ADMIN_PASSWORD=$(printf a%.0s {1..24}) PAC_TOKEN=$(printf b%.0s {1..36}) CLIENT_CIDRS=192.168.22.12/32 PROXY_ADDR=192.168.22.2:3128 SOCKS_ADDR=10.64.0.1:1080 HOME_HOST=home.example.org HOME_IP=192.168.22.2 "$RUNNER_TEMP/pilot" &
+          python tests/browser.py
   publish:
-    needs: test
+    needs: [test, browser]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Gitarist2018/ProxyPilot'
     permissions:
@@ -46,7 +65,7 @@ jobs:
       - run: |
           image=ghcr.io/gitarist2018/proxypilot
           tags=(-t "$image:latest" -t "$image:$GITHUB_SHA")
-          if ! docker buildx imagetools inspect "$image:0.2.0" >/dev/null 2>&1; then
-            tags+=(-t "$image:0.2.0")
+          if ! docker buildx imagetools inspect "$image:0.3.0" >/dev/null 2>&1; then
+            tags+=(-t "$image:0.3.0")
           fi
           docker buildx imagetools create "${tags[@]}" "$image:$GITHUB_SHA-ubuntu-latest" "$image:$GITHUB_SHA-ubuntu-24.04-arm"

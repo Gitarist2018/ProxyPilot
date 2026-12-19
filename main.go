@@ -121,6 +121,17 @@ func (a *app) ui(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(503)
 			return
 		}
+		if r.URL.Query().Get("sync") == "1" {
+			enabled := make([]rule, 0)
+			for _, item := range rr {
+				if item.Enabled {
+					enabled = append(enabled, item)
+				}
+			}
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]any{"pac": a.pac(rr), "rules": enabled, "home": a.marker})
+			return
+		}
 		w.Header().Set("Content-Type", "application/x-ns-proxy-autoconfig")
 		fmt.Fprint(w, a.pac(rr))
 		return
@@ -252,7 +263,7 @@ func main() {
 	ui := &http.Server{Addr: ":8080", Handler: http.HandlerFunc(a.ui), ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 30 * time.Second}
 	proxy := &http.Server{Addr: ":3128", Handler: http.HandlerFunc(a.forward), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 60 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 32768}
 	go func() { log.Fatal(ui.ListenAndServe()) }()
-	log.Print("ProxyPilot 0.2.0 · UI/PAC 8080 · proxy 3128")
+	log.Print("ProxyPilot 0.3.0 · UI/PAC 8080 · proxy 3128")
 	log.Fatal(proxy.ListenAndServe())
 }
 func privateBits(ip netip.Addr) int {

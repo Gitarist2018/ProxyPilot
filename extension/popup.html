@@ -1,9 +1,16 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><title>ProxyPilot</title>
-<style>body{width:300px;padding:12px;background:#10202a;color:white;font:14px system-ui}input,button,select{box-sizing:border-box;width:100%;margin:5px 0 12px;border:0;border-radius:6px;padding:9px}button{background:#67e1cb;font-weight:bold;cursor:pointer}p{color:#ccd7e0}</style>
+<style>body{width:300px;padding:12px;background:#faf9f5;color:#302e29;font:13px system-ui}input,button,select{box-sizing:border-box;width:100%;margin:5px 0 12px;border:1px solid #dedbd2;border-radius:6px;padding:9px}button{background:#ffca05;font-weight:bold;cursor:pointer}p{color:#685e53}summary{cursor:pointer;font-weight:bold}button:disabled{opacity:.6}</style>
 <h2><img src="pilot48.png" width="26" style="vertical-align:middle" alt=""> ProxyPilot</h2>
+<div id="match" style="border-radius:8px;padding:10px;margin-bottom:12px;background:#eeeae1;overflow-wrap:anywhere">Regelstatus benötigt Synchronisierung</div>
 <form><label>Verwaltung (HTTPS)<input type="url" required id="site" placeholder="https://pilot.example.org"></label>
-<button type="button" id="manage" style="background:#2253a4;color:white">Alle Regeln verwalten ↗</button><hr><br><label>Domain<input id="name" required></label>
+<button type="button" id="manage" style="background:#974225;color:white">Alle Regeln verwalten ↗</button><hr><br><label>Domain<input id="name" required></label>
 <label>Umfang<select id="scope"><option value="host">Nur diese Domain</option><option value="subs">Mit Subdomains</option></select></label>
 <button>Regel prüfen und bearbeiten</button></form>
 <p id="status">Die Freigabe erfolgt erst beim Speichern in ProxyPilot.</p>
-<script src="popup.js"></script></html>
+<details id="panel"><summary>Automatische PAC-Aktualisierung</summary>
+<p>Steuert den Browser-Proxy für das gesamte Profil. Voraussetzung ist die Heimnetzprüfung. Nach dem Einschalten die Verwaltung neu laden.</p>
+<input id="pac" autocomplete="off" type="password" aria-label="PAC-Link" placeholder="PAC-Link aus ProxyPilot einfügen">
+<button id="start">Synchronisierung einschalten</button>
+<button id="stop" hidden>Aus und Systemproxy übernehmen</button>
+</details><p id="result" role="status"></p>
+<script src="match.js"></script><script src="popup.js"></script></html>

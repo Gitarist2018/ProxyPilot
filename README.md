@@ -1,4 +1,4 @@
-# ProxyPilot · 0.2.0
+# ProxyPilot · 0.3.0
 
 Self-hosted forward proxy and remote PAC generator with one shared SQLite rule set.
 [Deutsche Anleitung](#deutsch) · MIT · Go with CGO · German UI
@@ -108,3 +108,10 @@ The integration tests route synthetic destinations to a local test server. No re
 - Optional HOME_HOST and HOME_IP check the local DNS answer before using proxy rules. A mismatch returns DIRECT using the current network. This is a convenience check, not authentication or VPN enforcement.
 - Optional LOG_DENIED=true keeps up to 50 denied requests in memory. The manual IP comparison contacts api.ipify.org from browser and container. A browser result reflects routing for that service only.
 - Pocket ID requires PUBLIC_URL (HTTPS origin), OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and OIDC_ADMIN_SUB (exact subject). Register PUBLIC_URL followed by /oidc/callback. Keep the PAC path available without interactive login. Test in staging and keep an administrative recovery path.
+
+## 0.3.0 · Brave / Chromium
+
+1. Set HOME_HOST to a unique internal DNS name and HOME_IP to its private IPv4 address. Confirm it resolves on the home network only. Upgrade the container to ghcr.io/gitarist2018/proxypilot:0.3.0 and keep the volume and existing environment.
+2. Reload the unpacked extension, review the browser permissions and enter your HTTPS origin. Copy the confidential PAC link from the dashboard. Paste it under “Automatische PAC-Aktualisierung” and enable sync. Grant access only to your administration site. Reload any dashboard tabs once.
+3. Save a rule and reload the target page. Edits in the same browser trigger a fetch. Other devices are checked about once per minute while the browser is running. Existing connections may persist. The popup shows the last synchronized matching rule, not the physical route. Disable sync to release browser proxy control.
+4. The proxy permission is mandatory for loading the extension. Sync is opt-in. The secret URL and active rules are stored in the local browser profile. Use a trusted HTTPS server only. A PAC script can direct browser traffic. The last configuration remains on network failure. The DNS check returns DIRECT off the home network, so the current network determines egress. This does not enforce a VPN. System PAC and iOS are independent.
