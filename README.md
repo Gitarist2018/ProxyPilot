@@ -1,4 +1,4 @@
-# ProxyPilot · 0.1.0 preview
+# ProxyPilot · 0.2.0
 
 Self-hosted forward proxy and remote PAC generator with one shared SQLite rule set.
 [Deutsche Anleitung](#deutsch) · MIT · Go with CGO · German UI
@@ -64,8 +64,7 @@ docker compose logs --tail 20
 ```
 
 Alternativ in Portainer mit lokalem Build aus dem Git-Repository arbeiten, sofern der Endpunkt
-Compose-Builds unterstützt. Der Stack setzt ein externes Netzwerk voraus. Es gibt noch kein
-veröffentlichtes Container-Image. Die Regeln liegen im Volume rules. Vor Updates das Volume sichern.
+Compose-Builds unterstützt. Vor Updates das Volume sichern. Für das fertige Image build durch image ersetzen und den bisherigen Mount auf /app/data beibehalten.
 
 ### Einrichten und prüfen
 
@@ -93,9 +92,19 @@ NAT or a public reverse proxy. Only IPv4 upstreams, HTTP on port 80 and CONNECT 
 DNS answers with special or private addresses are rejected before dialing the checked address.
 No TLS inspection. CONNECT controls the requested hostname, not the contents of the tunnel or other
 sites on shared infrastructure. Existing tunnels have a 30-minute lifetime. No OIDC, automatic PAC
-refresh guarantee, high availability or public-facing hardening. The server does not log browsing history.
+refresh guarantee, high availability or public-facing hardening. Optional denial history is in memory only.
 
 ### Development
 
 Go 1.26+, C compiler, Node.js for the PAC execution test. Run `go test -race ./...` and `go vet ./...`.
 The integration tests route synthetic destinations to a local test server. No real user requests are needed.
+
+## 0.2.0
+
+- CI builds AMD64 and ARM64 for ghcr.io/gitarist2018/proxypilot:0.2.0. First publication may require the owner to set package visibility to public. Back up /app/data before upgrading. Existing rules migrate as permanent.
+- Brave, Chrome und Edge unterstützen den Ordner extension als entpackte Erweiterung im Entwicklermodus. HTTPS-Adresse der Verwaltung einmal eingeben. Die Erweiterung öffnet die aktuelle Domain zur Bestätigung. Sie speichert keine Anmeldedaten. Nach dem Speichern die Zielseite neu laden. Bei veralteter PAC das WLAN neu verbinden.
+- Mehrere Domains getrennt durch Kommas eintragen, etwa ebay.de, ebay.com. Laufzeit und Subdomains gelten für alle Einträge. Änderungen und Löschung erfolgen zentral. Bei Ablauf bleiben bereits offene Tunnel eventuell aktiv.
+- iOS uses the copied PAC URL in Wi-Fi settings under Configure Proxy → Automatic. Apps may ignore system proxies.
+- Optional HOME_HOST and HOME_IP check the local DNS answer before using proxy rules. A mismatch returns DIRECT using the current network. This is a convenience check, not authentication or VPN enforcement.
+- Optional LOG_DENIED=true keeps up to 50 denied requests in memory. The manual IP comparison contacts api.ipify.org from browser and container. A browser result reflects routing for that service only.
+- Pocket ID requires PUBLIC_URL (HTTPS origin), OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and OIDC_ADMIN_SUB (exact subject). Register PUBLIC_URL followed by /oidc/callback. Keep the PAC path available without interactive login. Test in staging and keep an administrative recovery path.

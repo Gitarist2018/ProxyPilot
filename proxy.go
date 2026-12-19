@@ -73,7 +73,12 @@ func (a *app) forward(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rr, e := a.rules()
-	if e != nil || decide(rr, h) != "direct" {
+	if e != nil {
+		w.WriteHeader(503)
+		return
+	}
+	if decide(rr, h) != "direct" {
+		a.history.record(h, "Keine Direktfreigabe")
 		w.WriteHeader(403)
 		return
 	}
@@ -87,6 +92,7 @@ func (a *app) forward(w http.ResponseWriter, r *http.Request) {
 	for i, ip := range ips {
 		ips[i] = ip.Unmap()
 		if !public(ips[i]) {
+			a.history.record(h, "Geschützte Zieladresse")
 			w.WriteHeader(403)
 			return
 		}

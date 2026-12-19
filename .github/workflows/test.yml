@@ -4,7 +4,13 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -13,3 +19,34 @@ jobs:
       - run: go vet ./...
       - run: go test -race -v ./...
       - run: docker build -t proxypilot:test .
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Gitarist2018/ProxyPilot'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Gitarist2018/ProxyPilot'
+        run: |
+          tag=ghcr.io/gitarist2018/proxypilot:$GITHUB_SHA-${{ matrix.runner }}
+          docker tag proxypilot:test "$tag"
+          docker push "$tag"
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Gitarist2018/ProxyPilot'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          image=ghcr.io/gitarist2018/proxypilot
+          tags=(-t "$image:latest" -t "$image:$GITHUB_SHA")
+          if ! docker buildx imagetools inspect "$image:0.2.0" >/dev/null 2>&1; then
+            tags+=(-t "$image:0.2.0")
+          fi
+          docker buildx imagetools create "${tags[@]}" "$image:$GITHUB_SHA-ubuntu-latest" "$image:$GITHUB_SHA-ubuntu-24.04-arm"

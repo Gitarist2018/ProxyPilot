@@ -17,18 +17,24 @@ input[type=checkbox]{accent-color:#67e1cb;width:17px;height:17px}
 section{margin:30px 0 16px}footer{margin-bottom:40px;font-size:13px}#msg{color:#ffc581;min-height:23px;margin-top:8px}
 @media(max-width:650px){.row .grow{min-width:100%}.head input{width:100%}form label:not(.check){width:100%}header{gap:7px}}
 </style>
-<header><svg viewBox="0 0 36 36" fill="none" stroke="#67e1cb" stroke-width="3"><path d="M5 29V17Q5 7 15 7H30M23 1l7 6-7 6M5 19h12q6 0 6 6v6"/><circle cx="23" cy="31" r="3" fill="#67e1cb"/></svg><strong>ProxyPilot</strong><small class="push">v0.1.0</small></header>
+<header><svg viewBox="0 0 36 36" fill="none" stroke="#67e1cb" stroke-width="3"><path d="M5 29V17Q5 7 15 7H30M23 1l7 6-7 6M5 19h12q6 0 6 6v6"/><circle cx="23" cy="31" r="3" fill="#67e1cb"/></svg><strong>ProxyPilot</strong><small class="push">v0.2.0</small><button id="logout" hidden>Abmelden</button></header>
 <main><h1>Domainregeln</h1>
 <p>Ohne passende Regel nutzt der Browser das normale Netz. Bei dir kann das der Router-VPN sein.</p>
 <form id="editor">
-<label class="grow">Domain<input id="domain" required placeholder="example.org" maxlength="253" autocapitalize="none" spellcheck="false"></label>
+<label class="grow">Domain<input id="domain" required placeholder="example.de, example.com" maxlength="2048" autocapitalize="none" spellcheck="false"></label>
 <label>Verbindung<select id="mode"><option value="vpn">Standardnetz</option><option value="direct">Direkt über Proxy</option><option value="socks">SOCKS5</option></select></label>
 <label class="check"><input type="checkbox" id="subs">Mit Subdomains</label>
+<label>Gültigkeit<select id="ttl"><option value="0">Unbegrenzt</option><option value="900">15 Minuten</option><option value="3600">1 Stunde</option><option value="86400">24 Stunden</option></select></label>
 <button class="primary">Speichern</button></form>
 <div id="msg" role="status"></div>
 <div class="head"><strong id="count">Regeln</strong><input class="push" id="search" type="search" placeholder="Domain suchen" aria-label="Domain suchen"></div>
 <div id="rows"></div>
 <section><div class="grow"><b>FoxyProxy · Remote PAC</b><br><small id="details"></small></div><button id="copy">PAC-Link kopieren</button></section>
+<details><summary>Verbindung prüfen</summary>
+<p id="marker"></p>
+<button id="ips">Beide IPv4-Adressen bei ipify abfragen</button>
+<p id="results">Erst auf Klick kontaktieren Browser und Container api.ipify.org.</p></details>
+<details id="history" hidden><summary>Abgewiesene Proxy-Anfragen</summary><button id="load">Aktualisieren</button> <button id="clear">Leeren</button><div id="events"></div></details>
 <footer>Die spezifischste aktive Regel gewinnt. Direktzugriff kann deine Anschluss-IP offenlegen. Änderungen gelten für neue Verbindungen. Browser können die PAC-Datei zwischenspeichern.</footer></main>
 <script>
 const el=id=>document.getElementById(id);
@@ -41,26 +47,69 @@ async function sync(method='GET',rule){
  state=await res.json();draw();report(method==='GET'?'':'Regeln aktualisiert.');return true
  }catch(e){report(e.message);return false}
 }
+function active(r){return r.Enabled&&(!r.Expires||r.Expires>Date.now()/1000)}
 function draw(){
+ el('logout').hidden=!state.oidc;
+ el('history').hidden=!state.logging;
+ el('marker').textContent=state.home?'Heimnetzprüfung über '+state.home:'Heimnetzprüfung deaktiviert';
  const rr=state.rules.filter(r=>r.Domain.includes(el('search').value.toLowerCase()));
- el('count').textContent=state.rules.filter(r=>r.Enabled).length+' von '+state.rules.length+' aktiv';
+ el('count').textContent=state.rules.filter(active).length+' von '+state.rules.length+' aktiv';
  el('details').textContent='HTTP '+state.proxy+'  ·  SOCKS5 '+state.socks;
  const rows=el('rows');rows.replaceChildren();
  if(!rr.length)rows.textContent=state.rules.length?'Keine Treffer.':'Noch keine Ausnahmen. Lege oben die erste Regel an.';
  for(const r of rr){
- const row=document.createElement('div');row.className='row'+(r.Enabled?'':' muted');
+ const row=document.createElement('div');row.className='row'+(active(r)?'':' muted');
  function add(tag,txt,c){const x=document.createElement(tag);x.textContent=txt;x.className=c||'';row.append(x);return x}
  const info=add('div',r.Domain,'grow');info.append(document.createElement('br'));
- const sub=document.createElement('small');sub.textContent=r.Subs?'Inklusive Subdomains':'Nur diese Domain';info.append(sub);
+ const sub=document.createElement('small');sub.textContent=r.Subs?'Inklusive Subdomains':'Nur diese Domain';if(r.Expires)sub.textContent+=' · '+(r.Expires<=Date.now()/1000?'Abgelaufen':'Bis '+new Date(r.Expires*1000).toLocaleString('de-DE'));
+ info.append(sub);
  add('span',{direct:'Direkt',vpn:'Standardnetz',socks:'SOCKS5'}[r.Mode],r.Mode);
- add('button',r.Enabled?'Pausieren':'Aktivieren').onclick=()=>sync('POST',{...r,Enabled:!r.Enabled});
- add('button','Bearbeiten').onclick=()=>{el('domain').value=r.Domain;el('mode').value=r.Mode;el('subs').checked=r.Subs;el('domain').focus();report('Speichern aktiviert die Regel. Ein anderer Domainname erstellt einen neuen Eintrag.')};
+ if(!r.Expires||r.Expires>Date.now()/1000)add('button',r.Enabled?'Pausieren':'Aktivieren').onclick=()=>sync('POST',{...r,Enabled:!r.Enabled});
+ add('button','Bearbeiten').onclick=()=>{el('ttl').value=r.Expires?'900':'0';el('domain').value=r.Domain;el('mode').value=r.Mode;el('subs').checked=r.Subs;el('domain').focus();report('Speichern aktiviert die Regel. Ein anderer Domainname erstellt einen neuen Eintrag.')};
  add('button','Löschen').onclick=()=>{if(confirm(r.Domain+' löschen?'))sync('DELETE',r)};
  rows.append(row)
  }
 }
-el('editor').onsubmit=async e=>{e.preventDefault();if(await sync('POST',{Domain:el('domain').value,Mode:el('mode').value,Subs:el('subs').checked,Enabled:true}))el('editor').reset()};
+el('editor').onsubmit=async e=>{
+ e.preventDefault();if(!state)return;
+ const domains=[...new Set(el('domain').value.toLowerCase().split(/[,;\s]+/).filter(Boolean))];
+ if(!domains.length||domains.length>30||domains.some(d=>d.length>253||!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*$/.test(d)))return report('Bitte bis zu 30 vollständige Namen eingeben, z. B. ebay.de, ebay.com');
+ const ttl=Number(el('ttl').value);
+ const data={Mode:el('mode').value,Subs:el('subs').checked,Enabled:true,Expires:ttl?Math.floor(Date.now()/1000)+ttl:0};
+ if(domains.some(d=>state.rules.some(r=>r.Domain===d))&&!confirm('Bestehende Regeln einschließlich Laufzeit ersetzen?'))return;
+ for(const d of domains)if(!await sync('POST',{...data,Domain:d}))return;
+ el('editor').reset();el('search').value='';draw();
+};
+el('logout').onclick=async()=>{await fetch('/logout',{method:'POST',headers:{'X-ProxyPilot':'1'}});location.replace('/')};
+el('ips').onclick=async()=>{
+ el('results').textContent='Prüfung läuft …';
+ const ip=async (url,options)=>{try{
+ const r=await fetch(url,{...options,signal:AbortSignal.timeout(8500),cache:'no-store'});
+ if(!r.ok)throw Error();const v=await r.json();return v.ip||v;
+ }catch{return 'nicht erreichbar'}};
+ const [browser,proxy]=await Promise.all([ip('https://api.ipify.org?format=json',{credentials:'omit',referrerPolicy:'no-referrer'}),ip('/ip',{method:'POST',headers:{'X-ProxyPilot':'1'}})]);
+ el('results').textContent='Browser: '+browser+' · Container: '+proxy;
+};
+async function events(method){
+ const res=await fetch('/denied',{method,headers:{'X-ProxyPilot':'1'}});
+ if(!res.ok)return report('Protokoll nicht verfügbar.');
+ const lines=await res.json();el('events').replaceChildren();
+ for(const x of lines){const p=document.createElement('p');p.textContent=new Date(x.At*1000).toLocaleTimeString()+' · '+x.Domain+' · '+x.Reason;el('events').append(p)}
+ if(!lines.length)el('events').textContent='Keine Einträge';
+}
+el('load').onclick=()=>events('GET');el('clear').onclick=()=>events('DELETE');
 el('search').oninput=()=>state&&draw();
 el('copy').onclick=async()=>{if(!state)return;const url=location.origin+state.pac;try{await navigator.clipboard.writeText(url);report('PAC-Link kopiert. Bitte vertraulich behandeln.')}catch{prompt('PAC-Link vertraulich behandeln',url)}};
-sync()
+sync().then(ok=>{
+ if(!ok)return;
+ const q=new URLSearchParams((location.hash||sessionStorage.getItem('pilot')||'').slice(1));
+ sessionStorage.removeItem('pilot');
+ const name=q.get('domain');
+ if(name&&/^[a-z0-9.-]+$/i.test(name)){
+ history.replaceState(null,'','/');
+ el('domain').value=name;el('mode').value='direct';el('subs').checked=q.get('subs')==='subs';el('search').value=name;draw();
+ report('Domain aus dem Browser. Weitere Endungen als vollständige Namen mit Komma ergänzen.');
+ }
+});
+setInterval(()=>{if(state&&!document.hidden)draw()},30000);
 </script></html>

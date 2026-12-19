@@ -3,6 +3,14 @@ services:
     build: .
     restart: unless-stopped
     environment:
+      LOG_DENIED: ${LOG_DENIED:-false}
+      HOME_HOST: ${HOME_HOST:-}
+      HOME_IP: ${HOME_IP:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_ADMIN_SUB: ${OIDC_ADMIN_SUB:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
       PAC_TOKEN: ${PAC_TOKEN:?set PAC_TOKEN}
       CLIENT_CIDRS: ${CLIENT_CIDRS:?set CLIENT_CIDRS}

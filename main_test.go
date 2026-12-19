@@ -94,7 +94,7 @@ func TestForward(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer db.Close()
-	if _, e = db.Exec("INSERT INTO rules VALUES('example.org','direct',0,1)"); e != nil {
+	if _, e = db.Exec("INSERT INTO rules(domain,mode,subs,enabled) VALUES('example.org','direct',0,1)"); e != nil {
 		t.Fatal(e)
 	}
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -145,6 +145,22 @@ func TestForward(t *testing.T) {
 		c.Close()
 		if e != nil || !strings.Contains(string(data), "origin-ok") {
 			t.Fatal(string(data), e)
+		}
+	}
+}
+
+func TestTemporaryRules(t *testing.T) {
+	a := app{marker: "lan.example.org", homeIP: "192.168.1.1", proxy: "192.168.1.2:3128"}
+	rr := []rule{{Domain: "example.org", Enabled: true, Subs: true, Mode: "direct", Expires: 1}}
+	if decide(rr, "shop.example.org") != "vpn" {
+		t.Fatal("expired")
+	}
+	if _, err := exec.LookPath("node"); err == nil {
+		script := a.pac(rr) + "\nfunction dnsResolve(){return '192.168.1.1'};if(FindProxyForURL('', 'shop.example.org')!=='DIRECT')process.exit(1);"
+		rr[0].Expires = 0
+		script += "(()=>{" + a.pac(rr) + "if(!FindProxyForURL('', 'example.org').startsWith('PROXY'))process.exit(2);dnsResolve=()=>null;if(FindProxyForURL('', 'example.org')!=='DIRECT')process.exit(3)})()"
+		if out, e := exec.Command("node", "-e", script).CombinedOutput(); e != nil {
+			t.Fatalf("%v %s", e, out)
 		}
 	}
 }

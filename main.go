@@ -23,12 +23,16 @@ import (
 var page string
 
 type rule struct {
+	Expires int64
 	Domain  string
 	Mode    string
 	Subs    bool
 	Enabled bool
 }
 type app struct {
+	login                    *login
+	history                  history
+	marker, homeIP           string
 	lookup                   func(context.Context, string, string) ([]netip.Addr, error)
 	dial                     func(context.Context, string, string) (net.Conn, error)
 	db                       *sql.DB
@@ -55,7 +59,7 @@ func host(s string) string {
 	return h
 }
 func (a *app) rules() ([]rule, error) {
-	rows, err := a.db.Query("SELECT domain, mode, subs, enabled FROM rules ORDER BY length(domain) DESC, domain")
+	rows, err := a.db.Query("SELECT domain, mode, subs, enabled, expires FROM rules ORDER BY length(domain) DESC, domain")
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +67,7 @@ func (a *app) rules() ([]rule, error) {
 	rr := []rule{}
 	for rows.Next() {
 		var r rule
-		if err := rows.Scan(&r.Domain, &r.Mode, &r.Subs, &r.Enabled); err != nil {
+		if err := rows.Scan(&r.Domain, &r.Mode, &r.Subs, &r.Enabled, &r.Expires); err != nil {
 			return nil, err
 		}
 		rr = append(rr, r)
@@ -72,7 +76,7 @@ func (a *app) rules() ([]rule, error) {
 }
 func decide(rr []rule, h string) string {
 	for _, r := range rr {
-		if r.Enabled && (h == r.Domain || r.Subs && strings.HasSuffix(h, "."+r.Domain)) {
+		if r.Enabled && (r.Expires == 0 || r.Expires > time.Now().Unix()) && (h == r.Domain || r.Subs && strings.HasSuffix(h, "."+r.Domain)) {
 			return r.Mode
 		}
 	}
@@ -81,6 +85,9 @@ func decide(rr []rule, h string) string {
 func (a *app) pac(rr []rule) string {
 	var b strings.Builder
 	b.WriteString("function FindProxyForURL(url,h){\nh=h.toLowerCase().replace(/\\.$/,'');\n")
+	if a.marker != "" {
+		fmt.Fprintf(&b, "try{if(dnsResolve(%q)!==%q)return 'DIRECT';}catch(e){return 'DIRECT';}\n", a.marker, a.homeIP)
+	}
 	for _, r := range rr {
 		if !r.Enabled {
 			continue
@@ -91,6 +98,9 @@ func (a *app) pac(rr []rule) string {
 		}
 		if r.Mode == "socks" {
 			target = "SOCKS5 " + a.socks
+		}
+		if r.Expires > 0 {
+			fmt.Fprintf(&b, "if(new Date().getTime()<%d)", r.Expires*1000)
 		}
 		fmt.Fprintf(&b, "if(h===%q", r.Domain)
 		if r.Subs {
@@ -104,7 +114,7 @@ func same(x, y string) bool { return subtle.ConstantTimeCompare([]byte(x), []byt
 func (a *app) ui(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.ipify.org; frame-ancestors 'none'; base-uri 'none'")
 	if r.Method == "GET" && same(r.URL.Path, "/pac/"+a.key+".pac") {
 		rr, e := a.rules()
 		if e != nil {
@@ -115,10 +125,19 @@ func (a *app) ui(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, a.pac(rr))
 		return
 	}
-	u, p, ok := r.BasicAuth()
-	if !ok || u != "admin" || !same(p, a.admin) {
-		w.Header().Set("WWW-Authenticate", `Basic realm="ProxyPilot"`)
-		w.WriteHeader(401)
+	if a.login != nil {
+		if !a.login.handle(w, r) {
+			return
+		}
+	} else {
+		u, p, ok := r.BasicAuth()
+		if !ok || u != "admin" || !same(p, a.admin) {
+			w.Header().Set("WWW-Authenticate", `Basic realm="ProxyPilot"`)
+			w.WriteHeader(401)
+			return
+		}
+	}
+	if a.extra(w, r) {
 		return
 	}
 	if r.URL.Path == "/" && r.Method == "GET" {
@@ -136,6 +155,10 @@ func (a *app) ui(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(400)
 			return
 		}
+		if v.Expires < 0 || v.Expires > 4102444800 {
+			w.WriteHeader(400)
+			return
+		}
 		v.Domain = host(strings.TrimSpace(v.Domain))
 		if v.Domain == "" {
 			w.WriteHeader(400)
@@ -149,7 +172,7 @@ func (a *app) ui(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(400)
 				return
 			}
-			_, err = a.db.Exec("INSERT OR REPLACE INTO rules(domain,mode,subs,enabled) VALUES(?,?,?,?)", v.Domain, v.Mode, v.Subs, v.Enabled)
+			_, err = a.db.Exec("INSERT OR REPLACE INTO rules(domain,mode,subs,enabled,expires) VALUES(?,?,?,?,?)", v.Domain, v.Mode, v.Subs, v.Enabled, v.Expires)
 		}
 		if err != nil {
 			w.WriteHeader(500)
@@ -165,7 +188,7 @@ func (a *app) ui(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"rules": rr, "pac": "/pac/" + a.key + ".pac", "proxy": a.proxy, "socks": a.socks})
+	json.NewEncoder(w).Encode(map[string]any{"oidc": a.login != nil, "logging": a.history.active, "home": a.marker, "rules": rr, "pac": "/pac/" + a.key + ".pac", "proxy": a.proxy, "socks": a.socks})
 }
 func database(path string) (*sql.DB, error) {
 	db, e := sql.Open("sqlite3", path)
@@ -174,6 +197,16 @@ func database(path string) (*sql.DB, error) {
 	}
 	db.SetMaxOpenConns(1)
 	_, e = db.Exec("CREATE TABLE IF NOT EXISTS rules(domain TEXT PRIMARY KEY,mode TEXT NOT NULL,subs INTEGER NOT NULL,enabled INTEGER NOT NULL)")
+	if e != nil {
+		return nil, e
+	}
+	var found int
+	if e = db.QueryRow("SELECT count(*) FROM pragma_table_info('rules') WHERE name='expires'").Scan(&found); e != nil {
+		return nil, e
+	}
+	if found == 0 {
+		_, e = db.Exec("ALTER TABLE rules ADD COLUMN expires INTEGER NOT NULL DEFAULT 0")
+	}
 	return db, e
 }
 func endpoint(env string) string {
@@ -187,7 +220,21 @@ func endpoint(env string) string {
 func main() {
 	d := net.Dialer{Timeout: 10 * time.Second}
 	a := &app{lookup: net.DefaultResolver.LookupNetIP, dial: d.DialContext, admin: os.Getenv("ADMIN_PASSWORD"), key: os.Getenv("PAC_TOKEN"), proxy: endpoint("PROXY_ADDR"), socks: endpoint("SOCKS_ADDR")}
-	if len(a.admin) < 20 || !regexp.MustCompile("^[a-zA-Z0-9_-]{32,128}$").MatchString(a.key) || a.key == a.admin {
+	var authErr error
+	a.login, authErr = loginConfig()
+	if authErr != nil {
+		log.Fatal(authErr)
+	}
+	a.history.active = os.Getenv("LOG_DENIED") == "true"
+	a.marker = os.Getenv("HOME_HOST")
+	a.homeIP = os.Getenv("HOME_IP")
+	if a.marker != "" || a.homeIP != "" {
+		ip, e := netip.ParseAddr(a.homeIP)
+		if host(a.marker) == "" || e != nil || !ip.Is4() || !ip.IsPrivate() {
+			log.Fatal("Invalid HOME_HOST / HOME_IP")
+		}
+	}
+	if (a.login == nil && len(a.admin) < 20) || !regexp.MustCompile("^[a-zA-Z0-9_-]{32,128}$").MatchString(a.key) || a.key == a.admin {
 		log.Fatal("Set separate ADMIN_PASSWORD (20+ characters) and PAC_TOKEN (32-128 URL-safe characters)")
 	}
 	for _, s := range strings.Split(os.Getenv("CLIENT_CIDRS"), ",") {
@@ -205,7 +252,7 @@ func main() {
 	ui := &http.Server{Addr: ":8080", Handler: http.HandlerFunc(a.ui), ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 30 * time.Second}
 	proxy := &http.Server{Addr: ":3128", Handler: http.HandlerFunc(a.forward), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 60 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 32768}
 	go func() { log.Fatal(ui.ListenAndServe()) }()
-	log.Print("ProxyPilot 0.1.0 · UI/PAC 8080 · proxy 3128")
+	log.Print("ProxyPilot 0.2.0 · UI/PAC 8080 · proxy 3128")
 	log.Fatal(proxy.ListenAndServe())
 }
 func privateBits(ip netip.Addr) int {
