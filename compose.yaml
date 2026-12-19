@@ -1,0 +1,32 @@
+services:
+  proxypilot:
+    build: .
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      PAC_TOKEN: ${PAC_TOKEN:?set PAC_TOKEN}
+      CLIENT_CIDRS: ${CLIENT_CIDRS:?set CLIENT_CIDRS}
+      PROXY_ADDR: ${PILOT_IP:?set PILOT_IP}:3128
+      SOCKS_ADDR: ${SOCKS_ADDR:-10.64.0.1:1080}
+    volumes:
+      - rules:/app/data
+    networks:
+      pilot_lan:
+        ipv4_address: ${PILOT_IP}
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+networks:
+  pilot_lan:
+    external: true
+    name: ${PILOT_NETWORK:?set external macvlan network name}
+volumes:
+  rules:

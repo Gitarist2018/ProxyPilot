@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProxyPilot · Routing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c141c;color:#f1f5f8;font:15px/1.5 system-ui,sans-serif}
+main,header{width:min(1040px,93%);margin:auto}header,.row,form,section,.head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{height:82px;border-bottom:1px solid #293745}header strong{font-size:21px;letter-spacing:-.7px}svg{width:34px}
+small,p,label,footer{color:#acbdcd}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.3px;margin:42px 0 0}
+p{margin:6px 0 25px}.push{margin-left:auto}button,input,select{border:1px solid #3c5163;background:#111e29;border-radius:8px;color:inherit;padding:11px 14px;font:inherit;min-width:0;max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#57dcca}button:focus-visible,input:focus-visible{outline:2px solid #57dcca}
+.primary{color:#091d1b;background:#67e1cb;border-color:transparent}form,section{background:#152331;padding:20px;border-radius:14px}
+form{align-items:flex-end}label{display:grid;gap:6px;font-size:14px}label input,label select{color:#fff;font-size:15px}.grow{flex:1;min-width:min(205px,100%)}.check{display:flex;align-items:center;height:45px}
+input[type=checkbox]{accent-color:#67e1cb;width:17px;height:17px}
+.head{margin:32px 0 14px}.head strong{font-size:18px}.row{padding:16px 4px;border-top:1px solid #293745}.row div{overflow-wrap:anywhere}
+.row button{padding:7px 10px;font-size:13px}.row span{border-radius:20px;padding:4px 12px;color:#65e4d1;background:#173634;font-size:13px;font-weight:600}
+.row .direct{background:#402e21;color:#ffc581}.row .socks{background:#232e50;color:#adc4ff}.muted{opacity:.65}
+section{margin:30px 0 16px}footer{margin-bottom:40px;font-size:13px}#msg{color:#ffc581;min-height:23px;margin-top:8px}
+@media(max-width:650px){.row .grow{min-width:100%}.head input{width:100%}form label:not(.check){width:100%}header{gap:7px}}
+</style>
+<header><svg viewBox="0 0 36 36" fill="none" stroke="#67e1cb" stroke-width="3"><path d="M5 29V17Q5 7 15 7H30M23 1l7 6-7 6M5 19h12q6 0 6 6v6"/><circle cx="23" cy="31" r="3" fill="#67e1cb"/></svg><strong>ProxyPilot</strong><small class="push">v0.1.0</small></header>
+<main><h1>Domainregeln</h1>
+<p>Ohne passende Regel nutzt der Browser das normale Netz. Bei dir kann das der Router-VPN sein.</p>
+<form id="editor">
+<label class="grow">Domain<input id="domain" required placeholder="example.org" maxlength="253" autocapitalize="none" spellcheck="false"></label>
+<label>Verbindung<select id="mode"><option value="vpn">Standardnetz</option><option value="direct">Direkt über Proxy</option><option value="socks">SOCKS5</option></select></label>
+<label class="check"><input type="checkbox" id="subs">Mit Subdomains</label>
+<button class="primary">Speichern</button></form>
+<div id="msg" role="status"></div>
+<div class="head"><strong id="count">Regeln</strong><input class="push" id="search" type="search" placeholder="Domain suchen" aria-label="Domain suchen"></div>
+<div id="rows"></div>
+<section><div class="grow"><b>FoxyProxy · Remote PAC</b><br><small id="details"></small></div><button id="copy">PAC-Link kopieren</button></section>
+<footer>Die spezifischste aktive Regel gewinnt. Direktzugriff kann deine Anschluss-IP offenlegen. Änderungen gelten für neue Verbindungen. Browser können die PAC-Datei zwischenspeichern.</footer></main>
+<script>
+const el=id=>document.getElementById(id);
+let state;
+const report=s=>el('msg').textContent=s;
+async function sync(method='GET',rule){
+ try{
+ const res=await fetch('/rules',{method,headers:{'X-ProxyPilot':'1','Content-Type':'application/json'},body:JSON.stringify(rule)});
+ if(!res.ok)throw Error(res.status===400?'Bitte gib nur den Domainnamen ein, etwa example.org.':'Fehler beim Zugriff auf die Regeln ('+res.status+').');
+ state=await res.json();draw();report(method==='GET'?'':'Regeln aktualisiert.');return true
+ }catch(e){report(e.message);return false}
+}
+function draw(){
+ const rr=state.rules.filter(r=>r.Domain.includes(el('search').value.toLowerCase()));
+ el('count').textContent=state.rules.filter(r=>r.Enabled).length+' von '+state.rules.length+' aktiv';
+ el('details').textContent='HTTP '+state.proxy+'  ·  SOCKS5 '+state.socks;
+ const rows=el('rows');rows.replaceChildren();
+ if(!rr.length)rows.textContent=state.rules.length?'Keine Treffer.':'Noch keine Ausnahmen. Lege oben die erste Regel an.';
+ for(const r of rr){
+ const row=document.createElement('div');row.className='row'+(r.Enabled?'':' muted');
+ function add(tag,txt,c){const x=document.createElement(tag);x.textContent=txt;x.className=c||'';row.append(x);return x}
+ const info=add('div',r.Domain,'grow');info.append(document.createElement('br'));
+ const sub=document.createElement('small');sub.textContent=r.Subs?'Inklusive Subdomains':'Nur diese Domain';info.append(sub);
+ add('span',{direct:'Direkt',vpn:'Standardnetz',socks:'SOCKS5'}[r.Mode],r.Mode);
+ add('button',r.Enabled?'Pausieren':'Aktivieren').onclick=()=>sync('POST',{...r,Enabled:!r.Enabled});
+ add('button','Bearbeiten').onclick=()=>{el('domain').value=r.Domain;el('mode').value=r.Mode;el('subs').checked=r.Subs;el('domain').focus();report('Speichern aktiviert die Regel. Ein anderer Domainname erstellt einen neuen Eintrag.')};
+ add('button','Löschen').onclick=()=>{if(confirm(r.Domain+' löschen?'))sync('DELETE',r)};
+ rows.append(row)
+ }
+}
+el('editor').onsubmit=async e=>{e.preventDefault();if(await sync('POST',{Domain:el('domain').value,Mode:el('mode').value,Subs:el('subs').checked,Enabled:true}))el('editor').reset()};
+el('search').oninput=()=>state&&draw();
+el('copy').onclick=async()=>{if(!state)return;const url=location.origin+state.pac;try{await navigator.clipboard.writeText(url);report('PAC-Link kopiert. Bitte vertraulich behandeln.')}catch{prompt('PAC-Link vertraulich behandeln',url)}};
+sync()
+</script></html>
