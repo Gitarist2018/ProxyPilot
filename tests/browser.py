@@ -6,12 +6,17 @@ class Reverse(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
     def do_GET(self):
+        if self.path=='/rules' and 'session=ok' not in self.headers.get('Cookie',''):
+            self.send_error(401)
+            return
         client = http.client.HTTPConnection('127.0.0.1',8080)
         client.request(self.command,self.path,self.rfile.read(int(self.headers.get('Content-Length',0))),
                        {'Authorization':'Basic YWRtaW46'+ 'YWFh'*8,'X-ProxyPilot':'1'})
         response=client.getresponse()
         self.send_response(response.status)
         self.send_header('Content-Type', response.getheader('Content-Type','text/plain'))
+        if self.path=='/':
+            self.send_header('Set-Cookie','session=ok; Secure; HttpOnly; SameSite=Lax; Path=/')
         self.end_headers()
         self.wfile.write(response.read())
         client.close()
@@ -43,12 +48,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         popup=w.url.replace('worker.js','popup.html')
         page.goto(popup)
         page.fill('#site',origin)
-        page.click('summary')
         page.fill('#pac',origin+'/pac/'+'b'*36+'.pac')
         page.click('#start')
         page.wait_for_timeout(1200)
         print(page.inner_text('#result'))
-        page.wait_for_selector('#stop')
+        page.fill('#name','example.com')
+        page.click('#save')
+        page.wait_for_selector('#login')
         ui=b.new_page()
         ui.goto(origin)
         ui.fill('#domain','example.org')
@@ -60,6 +66,21 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
             page.wait_for_timeout(200)
         else: raise AssertionError('No PAC update')
         page.bring_to_front()
+        page.fill('#name','example.com')
+        page.select_option('#scope','subs')
+        page.click('#save')
+        page.wait_for_selector('#status:has-text("gespeichert")')
+        assert 'example.com' in w.evaluate(setting)['pacScript']['data']
+        page.click('#save')
+        page.wait_for_selector('#prompt:has-text("überschreiben")')
+        page.click('#cancel')
+        page.fill('#name','shop.example.com')
+        page.click('#remove')
+        page.wait_for_selector('#prompt:has-text("example.com inklusive")')
+        page.click('#yes')
+        page.wait_for_selector('#status:has-text("gelöscht")')
+        assert 'example.com' not in w.evaluate(setting)['pacScript']['data']
+        page.click('summary')
         page.click('#stop')
         page.wait_for_selector('#start')
         assert w.evaluate(setting)['mode']!='pac_script'

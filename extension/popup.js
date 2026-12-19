@@ -22,13 +22,17 @@ async function openPilot(withDomain) {
  }catch{field("status").textContent="Bitte HTTPS-Adresse der Verwaltung ohne Pfad prüfen."}
 }
 field("manage").onclick=()=>openPilot(false);
-document.querySelector("form").onsubmit=ev=>{
- ev.preventDefault();
- openPilot(true);
-};
-
+field('edit').onclick=()=>openPilot(true);
+field('login').onclick=()=>openPilot(false);
+let syncActive;
 function showSync(state){
  const active=!!state.syncUrl;
+ if(syncActive!==active)field('panel').open=!active;
+ syncActive=active;
+ field('site').readOnly=active;
+ if(active)field('site').value=new URL(state.syncUrl).origin;
+ field('hint').hidden=active;
+ field('save').disabled=field('remove').disabled=!active;
  field('start').hidden=field('pac').hidden=active;
  field('stop').hidden=!active;
  field('result').textContent=state.syncStatus||'';
@@ -57,14 +61,14 @@ async function showMatch(){
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
  const {syncRules,syncUrl}=await chrome.storage.local.get(['syncRules','syncUrl']);
  const box=field('match');
- box.style.background='#eeeae1';
+ box.classList.remove('exception');
  if(!syncUrl||!syncRules){box.textContent='Regelstatus benötigt Synchronisierung';return}
  if(!/^https?:/.test(tab?.url)){box.textContent='Keine Webseite geöffnet';return}
  const host=new URL(tab.url).hostname;
  const rule=matchRule(syncRules,host);
  if(!rule){box.textContent='Keine aktive Ausnahme · Standardnetz';return}
  const mode={direct:'Ausnahme · Proxy Direkt',vpn:'Standardnetz',socks:'SOCKS5'}[rule.Mode];
- box.style.background=rule.Mode==='vpn'?'#dceae3':'#ffeba0';
+ box.classList.toggle('exception',rule.Mode!=='vpn');
  box.textContent=mode+' · '+rule.Domain+(rule.Expires?' · bis '+new Date(rule.Expires*1000).toLocaleString('de-DE'):'');
 }
 showMatch();
@@ -74,3 +78,45 @@ chrome.storage.onChanged.addListener((changes,area)=>{
   showMatch();
  }
 });
+
+const form=document.querySelector('form');
+let pending;
+function cancel(){
+ pending=null;
+ field('question').hidden=true;
+}
+form.oninput=cancel;
+field('cancel').onclick=cancel;
+field('yes').onclick=()=>{if(pending)submitRule(pending)};
+field('remove').onclick=()=>begin('DELETE');
+form.onsubmit=e=>{e.preventDefault();begin('POST')};
+function begin(method){
+ const domain=field('name').value.trim().toLowerCase().replace(/\.$/,'');
+ if(!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(domain)){
+  field('status').textContent='Bitte eine vollständige Domain eingeben.';
+  return;
+ }
+ submitRule({type:'rule',method,domain,mode:field('mode').value,subs:field('scope').value==='subs',ttl:Number(field('ttl').value)});
+}
+async function submitRule(request){
+ cancel();
+ field('login').hidden=true;
+ field('status').textContent='Regel wird geprüft …';
+ const controls=[...form.elements];
+ controls.forEach(x=>x.disabled=true);
+ try{
+  const result=await chrome.runtime.sendMessage(request);
+  if(result.login)field('login').hidden=false;
+  if(result.confirm){
+   const rule=result.confirm;
+   const scope=rule.Subs?' inklusive aller Subdomains':'';
+   const action=request.method==='DELETE'?'löschen':'überschreiben';
+   pending={...request,expected:rule};
+   field('prompt').textContent='Regel für '+rule.Domain+scope+' wirklich '+action+'?';
+   field('yes').textContent=request.method==='DELETE'?'Löschen':'Ersetzen';
+   field('question').hidden=false;
+  }
+  field('status').textContent=result.message||'';
+ }catch{field('status').textContent='Status unbekannt. Bitte Regelliste prüfen.'}
+ finally{controls.forEach(x=>x.disabled=false)}
+}

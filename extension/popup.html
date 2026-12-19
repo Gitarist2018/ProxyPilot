@@ -1,14 +1,31 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><title>ProxyPilot</title>
-<style>body{width:300px;padding:12px;background:#faf9f5;color:#302e29;font:13px system-ui}input,button,select{box-sizing:border-box;width:100%;margin:5px 0 12px;border:1px solid #dedbd2;border-radius:6px;padding:9px}button{background:#ffca05;font-weight:bold;cursor:pointer}p{color:#685e53}summary{cursor:pointer;font-weight:bold}button:disabled{opacity:.6}</style>
-<h2><img src="pilot48.png" width="26" style="vertical-align:middle" alt=""> ProxyPilot</h2>
-<div id="match" style="border-radius:8px;padding:10px;margin-bottom:12px;background:#eeeae1;overflow-wrap:anywhere">Regelstatus benötigt Synchronisierung</div>
-<form><label>Verwaltung (HTTPS)<input type="url" required id="site" placeholder="https://pilot.example.org"></label>
-<button type="button" id="manage" style="background:#974225;color:white">Alle Regeln verwalten ↗</button><hr><br><label>Domain<input id="name" required></label>
-<label>Umfang<select id="scope"><option value="host">Nur diese Domain</option><option value="subs">Mit Subdomains</option></select></label>
-<button>Regel prüfen und bearbeiten</button></form>
-<p id="status">Die Freigabe erfolgt erst beim Speichern in ProxyPilot.</p>
-<details id="panel"><summary>Automatische PAC-Aktualisierung</summary>
-<p>Steuert den Browser-Proxy für das gesamte Profil. Voraussetzung ist die Heimnetzprüfung. Nach dem Einschalten die Verwaltung neu laden.</p>
+<style>
+*{box-sizing:border-box}body{width:350px;margin:0;padding:14px;background:#0c141c;color:#edf4fa;font:13px/1.4 system-ui;color-scheme:dark}
+header,.pair{display:flex;align-items:center;gap:8px}header{margin-bottom:10px;font-size:17px}header button{margin-left:auto}
+input,button,select{min-width:0;max-width:100%;border:1px solid #394d5f;border-radius:6px;padding:7px;background:#13212e;color:inherit;font:inherit}
+input,select{display:block;width:100%;margin:3px 0 8px;color:#f5f7fb}
+button,summary{cursor:pointer}button{font-weight:600;font-size:12px}button:hover{border-color:#67e1cb}button:disabled{opacity:.55}
+label,p,summary{color:#b4c6d6;font-size:12px}p{margin:6px 0;overflow-wrap:anywhere}label{display:block}.pair>*{flex:1}
+#match,#question{background:#192a39;padding:9px;border-radius:7px;margin-bottom:10px;overflow-wrap:anywhere}
+#match.exception{background:#42331f;color:#ffd299}#save,#start,#yes{background:#67e1cb;color:#091d1b}#remove{color:#ffb6ad}
+#question{margin-top:8px}#status{color:#92e7d4}#status:empty{display:none}details{margin-top:10px;border-top:1px solid #293745;padding-top:9px}summary{margin-bottom:6px}
+#edit{display:block;background:transparent;border:0;color:#b4c6d6;margin:4px auto;padding:4px}
+</style>
+<header><img src="pilot48.png" width="26" alt=""><b>ProxyPilot</b><button type="button" id="manage">Alle Regeln ↗</button></header>
+<div id="match">Regelstatus benötigt Synchronisierung</div>
+<form>
+<label>Domain<input id="name" required autocapitalize="none" spellcheck="false" maxlength="253"></label>
+<div class="pair"><label>Umfang<select id="scope"><option value="host">Nur diese Domain</option><option value="subs">Mit Subdomains</option></select></label>
+<label>Verbindung<select id="mode"><option value="direct">Proxy Direkt</option><option value="vpn">Standardnetz</option><option value="socks">SOCKS5</option></select></label></div>
+<label>Gültigkeit<select id="ttl"><option value="0">Unbegrenzt</option><option value="900">15 Minuten</option><option value="3600">1 Stunde</option><option value="86400">24 Stunden</option></select></label>
+<div class="pair"><button id="save">Regel speichern</button><button type="button" id="remove">Regel löschen</button></div>
+</form>
+<div id="question" hidden><p id="prompt"></p><div class="pair"><button id="cancel">Abbrechen</button><button id="yes">Bestätigen</button></div></div>
+<p id="status" role="status"></p><button id="login" hidden>Bei ProxyPilot anmelden ↗</button>
+<button id="edit">Im Web bearbeiten ↗</button>
+<details id="panel"><summary>Verwaltung und PAC-Synchronisierung</summary>
+<label>Verwaltung (HTTPS)<input type="url" required id="site" placeholder="https://pilot.example.org"></label>
+<p id="hint">Steuert den Browser-Proxy im gesamten Profil. Heimnetzprüfung erforderlich. Nach dem Einschalten die Verwaltung neu laden.</p>
 <input id="pac" autocomplete="off" type="password" aria-label="PAC-Link" placeholder="PAC-Link aus ProxyPilot einfügen">
 <button id="start">Synchronisierung einschalten</button>
 <button id="stop" hidden>Aus und Systemproxy übernehmen</button>
