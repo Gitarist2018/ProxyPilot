@@ -1,8 +1,8 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><title>ProxyPilot</title>
 <style>body{width:300px;padding:12px;background:#10202a;color:white;font:14px system-ui}input,button,select{box-sizing:border-box;width:100%;margin:5px 0 12px;border:0;border-radius:6px;padding:9px}button{background:#67e1cb;font-weight:bold;cursor:pointer}p{color:#ccd7e0}</style>
-<h2>ProxyPilot</h2>
+<h2><img src="pilot48.png" width="26" style="vertical-align:middle" alt=""> ProxyPilot</h2>
 <form><label>Verwaltung (HTTPS)<input type="url" required id="site" placeholder="https://pilot.example.org"></label>
-<label>Domain<input id="name" required></label>
+<button type="button" id="manage" style="background:#2253a4;color:white">Alle Regeln verwalten ↗</button><hr><br><label>Domain<input id="name" required></label>
 <label>Umfang<select id="scope"><option value="host">Nur diese Domain</option><option value="subs">Mit Subdomains</option></select></label>
 <button>Regel prüfen und bearbeiten</button></form>
 <p id="status">Die Freigabe erfolgt erst beim Speichern in ProxyPilot.</p>
