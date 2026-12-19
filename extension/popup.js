@@ -1,8 +1,5 @@
 const field = id => document.getElementById(id);
 chrome.storage.local.get("origin").then(v => field("site").value=v.origin||"");
-chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>{
- if (/^https?:/.test(tab?.url)) field("name").value=new URL(tab.url).hostname;
-});
 async function openPilot(withDomain) {
  try {
   const url=new URL(field("site").value);
@@ -28,7 +25,9 @@ let syncActive;
 function showSync(state){
  const active=!!state.syncUrl;
  if(syncActive!==active)field('panel').open=!active;
+ const changed=syncActive!==active;
  syncActive=active;
+ if(changed)loadRules(state);
  field('site').readOnly=active;
  if(active)field('site').value=new URL(state.syncUrl).origin;
  field('hint').hidden=active;
@@ -74,7 +73,13 @@ async function showMatch(){
 showMatch();
 chrome.storage.onChanged.addListener((changes,area)=>{
  if(area==='local'&&(changes.syncRules||changes.syncUrl||changes.syncStatus)){
-  chrome.storage.local.get(['syncUrl','syncStatus']).then(showSync);
+  chrome.storage.local.get(['syncUrl','syncStatus','syncRules']).then(state=>{
+   showSync(state);
+   if(changes.syncRules&&state.syncRules){
+    rules=[...state.syncRules,...rules.filter(r=>!r.Enabled&&!state.syncRules.some(x=>x.Domain===r.Domain))];
+    fillRule();
+   }
+  });
   showMatch();
  }
 });
@@ -85,13 +90,66 @@ function cancel(){
  pending=null;
  field('question').hidden=true;
 }
-form.oninput=cancel;
+let rules=[], edited=false, lastKey, generation=0, inputTouched=false;
+const normalized=()=>field('name').value.trim().toLowerCase().replace(/\.$/,'');
+function fillRule(force=false){
+ const name=normalized();
+ const rule=rules.find(r=>r.Domain===name);
+ const key=JSON.stringify([name,rule]);
+ field('save').textContent=rule?'Regel ändern':'Regel speichern';
+ if(!force&&key===lastKey)return;
+ lastKey=key;
+ const context=field('context');
+ const parent=!rule&&matchRule(rules,name);
+ context.textContent=parent?'Eigene Regel für diese Domain anlegen. Bisher gilt '+parent.Domain+'.':
+  rule&&!rule.Enabled?'Pausiert · Speichern aktiviert die Regel.':
+  rule&&rule.Expires&&rule.Expires*1000<=Date.now()?'Abgelaufen · Neue Gültigkeit wählen.':'';
+ context.hidden=!context.textContent;
+ if(edited&&!force)return;
+ field('scope').value=rule?.Subs?'subs':'host';
+ field('mode').value=rule?.Mode||'direct';
+ const ttl=field('ttl');
+ ttl.querySelector('[data-current]')?.remove();
+ if(rule?.Expires){
+  const keep=new Option('Bis '+new Date(rule.Expires*1000).toLocaleString('de-DE')+' beibehalten','-1');
+  keep.dataset.current='1';
+  ttl.prepend(keep);
+ }
+ ttl.value=rule?.Expires?'-1':'0';
+}
+async function loadRules(state){
+ const id=++generation;
+ rules=state.syncRules||[];
+ const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+ if(id!==generation)return;
+ const host=/^https?:/.test(tab?.url)?new URL(tab.url).hostname:'';
+ function initialize(){
+  if(!inputTouched){
+   const exact=rules.find(r=>r.Domain===host);
+   field('name').value=exact?.Domain||matchRule(rules,host)?.Domain||host;
+  }
+  fillRule();
+ }
+ initialize();
+ if(!state.syncUrl)return;
+ try{
+  const result=await chrome.runtime.sendMessage({type:'rule',method:'GET'});
+  if(id===generation&&result?.rules){rules=result.rules;initialize()}
+ }catch{} // Cached rules remain usable while offline.
+}
+form.oninput=e=>{
+ cancel();
+ inputTouched=true;
+ field('status').textContent='';
+ if(e.target===field('name')){edited=false;fillRule()}
+ else edited=true;
+};
 field('cancel').onclick=cancel;
 field('yes').onclick=()=>{if(pending)submitRule(pending)};
 field('remove').onclick=()=>begin('DELETE');
 form.onsubmit=e=>{e.preventDefault();begin('POST')};
 function begin(method){
- const domain=field('name').value.trim().toLowerCase().replace(/\.$/,'');
+ const domain=normalized();
  if(!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(domain)){
   field('status').textContent='Bitte eine vollständige Domain eingeben.';
   return;
@@ -105,7 +163,9 @@ async function submitRule(request){
  const controls=[...form.elements];
  controls.forEach(x=>x.disabled=true);
  try{
-  const result=await chrome.runtime.sendMessage(request);
+  ++generation;
+ const result=await chrome.runtime.sendMessage(request);
+ if(result.rules){rules=result.rules;edited=false;fillRule(true)}
   if(result.login)field('login').hidden=false;
   if(result.confirm){
    const rule=result.confirm;

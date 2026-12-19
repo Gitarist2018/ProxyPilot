@@ -67,9 +67,18 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         else: raise AssertionError('No PAC update')
         page.bring_to_front()
         page.fill('#name','example.com')
+        page.wait_for_selector('#save:has-text("Regel speichern")')
         page.select_option('#scope','subs')
+        page.select_option('#ttl','900')
         page.click('#save')
         page.wait_for_selector('#status:has-text("gespeichert")')
+        page.wait_for_selector('#save:has-text("Regel ändern")')
+        page.fill('#name','other.example.org')
+        page.wait_for_selector('#save:has-text("Regel speichern")')
+        page.fill('#name','EXAMPLE.COM.')
+        page.wait_for_selector('#save:has-text("Regel ändern")')
+        assert page.input_value('#scope')=='subs'
+        assert page.input_value('#ttl')=='-1'
         assert 'example.com' in w.evaluate(setting)['pacScript']['data']
         page.click('#save')
         page.wait_for_selector('#prompt:has-text("überschreiben")')
@@ -79,6 +88,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         page.wait_for_selector('#prompt:has-text("example.com inklusive")')
         page.click('#yes')
         page.wait_for_selector('#status:has-text("gelöscht")')
+        page.fill('#name','example.com')
+        page.wait_for_selector('#save:has-text("Regel speichern")')
         assert 'example.com' not in w.evaluate(setting)['pacScript']['data']
         page.click('summary')
         page.click('#stop')

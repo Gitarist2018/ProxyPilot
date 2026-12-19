@@ -88,6 +88,7 @@ async function updateRule(msg){
  if([401,403].includes(res.status))return denied;
  if(!res.ok)return {message:'Regelliste nicht erreichbar.'};
  const {rules}=await res.json();
+ if(msg.method==='GET')return {rules};
  const exact=rules.find(r=>r.Domain===msg.domain);
  const deleting=msg.method==='DELETE';
  const existing=exact||(deleting&&matchRule(rules,msg.domain));
@@ -96,24 +97,28 @@ async function updateRule(msg){
   return {message:'Regel wurde geändert. Bitte erneut prüfen.'};
  }
  if(existing&&!msg.expected)return {confirm:existing};
+ if(!deleting&&msg.ttl===-1&&(!exact?.Expires||exact.Expires*1000<=Date.now())){
+  return {message:'Bitte eine neue Gültigkeit wählen.'};
+ }
  const rule=deleting?{Domain:existing.Domain}:{
   Domain:msg.domain,Mode:msg.mode,Subs:msg.subs,Enabled:true,
-  Expires:msg.ttl?Math.floor(Date.now()/1000)+msg.ttl:0
+  Expires:msg.ttl===-1?exact.Expires:msg.ttl?Math.floor(Date.now()/1000)+msg.ttl:0
  };
  const saved=await request(msg.method,rule);
  if([401,403].includes(saved.status))return denied;
  if(!saved.ok)return {message:'Speichern fehlgeschlagen. Bitte Domain und Regelliste prüfen.'};
+ const updated=(await saved.json()).rules;
  const message=rule.Domain+(deleting?' gelöscht.':' gespeichert.');
  try{
   await refresh(syncUrl);
-  return {message:message+' Seite neu laden.'};
+  return {rules:updated,message:message+' Seite neu laden.'};
  }catch{
   await status('PAC-Aktualisierung fehlgeschlagen.');
-  return {message:message+' Synchronisierung steht noch aus.'};
+  return {rules:updated,message:message+' Synchronisierung steht noch aus.'};
  }
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
- if(msg.type!=='rule'||sender.url!==chrome.runtime.getURL('popup.html')||!['POST','DELETE'].includes(msg.method))return;
+ if(msg.type!=='rule'||sender.url!==chrome.runtime.getURL('popup.html')||!['GET','POST','DELETE'].includes(msg.method))return;
  enqueue(()=>updateRule(msg)).then(reply,()=>reply({message:'Verbindung fehlgeschlagen. Bitte Regelliste prüfen.'}));
  return true;
 });

@@ -15,6 +15,7 @@ label,p,summary{color:#b4c6d6;font-size:12px}p{margin:6px 0;overflow-wrap:anywhe
 <div id="match">Regelstatus benötigt Synchronisierung</div>
 <form>
 <label>Domain<input id="name" required autocapitalize="none" spellcheck="false" maxlength="253"></label>
+<p id="context" hidden></p>
 <div class="pair"><label>Umfang<select id="scope"><option value="host">Nur diese Domain</option><option value="subs">Mit Subdomains</option></select></label>
 <label>Verbindung<select id="mode"><option value="direct">Proxy Direkt</option><option value="vpn">Standardnetz</option><option value="socks">SOCKS5</option></select></label></div>
 <label>Gültigkeit<select id="ttl"><option value="0">Unbegrenzt</option><option value="900">15 Minuten</option><option value="3600">1 Stunde</option><option value="86400">24 Stunden</option></select></label>
