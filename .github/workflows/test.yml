@@ -65,7 +65,7 @@ jobs:
       - run: |
           image=ghcr.io/gitarist2018/proxypilot
           tags=(-t "$image:latest" -t "$image:$GITHUB_SHA")
-          if ! docker buildx imagetools inspect "$image:0.3.0" >/dev/null 2>&1; then
-            tags+=(-t "$image:0.3.0")
+          if ! docker buildx imagetools inspect "$image:0.3.3" >/dev/null 2>&1; then
+            tags+=(-t "$image:0.3.3")
           fi
           docker buildx imagetools create "${tags[@]}" "$image:$GITHUB_SHA-ubuntu-latest" "$image:$GITHUB_SHA-ubuntu-24.04-arm"

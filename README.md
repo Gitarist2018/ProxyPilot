@@ -1,4 +1,4 @@
-# ProxyPilot · 0.3.0
+# ProxyPilot · 0.3.3
 
 Self-hosted forward proxy and remote PAC generator with one shared SQLite rule set.
 [Deutsche Anleitung](#deutsch) · MIT · Go with CGO · German UI
@@ -119,3 +119,7 @@ The integration tests route synthetic destinations to a local test server. No re
 ### Erweiterung 0.3.1
 
 Ab Server 0.3.0 mit aktiver Synchronisierung kann das Popup direkt Regeln speichern und löschen. Es nutzt die bestehende HTTPS-Anmeldung. Bei abgelaufener Sitzung erneut in der Verwaltung anmelden und das Popup öffnen. Vor dem Überschreiben und Löschen wird die betroffene Domain angezeigt. Für eine Subdomain ohne eigenen Eintrag kann die übergeordnete Regel betroffen sein. Der PAC-Link allein berechtigt zu keinen Änderungen.
+
+## Server 0.3.3
+
+Das Webinterface übernimmt die dunkle Farbpalette der Erweiterung und behält die kompakte Regelliste. Für das Update auf ghcr.io/gitarist2018/proxypilot:0.3.3 bleiben Volume, Netzwerke und Umgebungsvariablen unverändert. Erweiterung 0.3.2 bleibt kompatibel.

@@ -3,29 +3,29 @@
 <title>ProxyPilot · Routing</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#faf9f5;color:#302e29;font:14px/1.45 system-ui,sans-serif}
+:root{color-scheme:dark}body{margin:0;background:#0c141c;color:#edf4fa;font:14px/1.45 system-ui,sans-serif}
 main,header{width:min(1020px,93%);margin:auto}
 header,.row,form,section,.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-header{height:64px;border-bottom:1px solid #dedbd2}header strong{font: bold 22px Georgia,serif;letter-spacing:-.7px}svg{width:29px}
-small,p,label,footer{color:#706c64}h1{font:normal clamp(27px,4vw,36px) Georgia,serif;letter-spacing:-1px;margin:27px 0 0}
+header{min-height:60px;border-bottom:1px solid #293745}header strong{font:700 19px system-ui;letter-spacing:-.7px}svg{width:29px}
+small,p,label,footer{color:#b4c6d6}h1{font:600 clamp(21px,3vw,25px) system-ui;letter-spacing:-.5px;margin:22px 0 0}
 p{margin:6px 0 19px}.push{margin-left:auto}
-button,input,select{border:1px solid #d6d2c8;background:#fffefa;border-radius:7px;color:inherit;padding:8px 10px;font:inherit;min-width:0;max-width:100%}
-button,summary{cursor:pointer;font-weight:500}button:hover{background:#eeeae1}*:focus-visible{outline:2px solid #b75635;outline-offset:2px}
-.primary{color:white;background:#ad4929;border-color:transparent}.primary:hover{background:#89391f}
-form,section{background:#f3f1ea;border:1px solid #e6e2d9;padding:14px;border-radius:12px}
-form{align-items:flex-end}label{display:grid;gap:4px;font-size:12px}label input,label select{color:#302e29;font-size:14px}.grow{flex:1;min-width:min(185px,100%)}.check{display:flex;align-items:center;height:38px}
-input[type=checkbox]{accent-color:#ad4929;width:16px;height:16px}
+button,input,select{border:1px solid #394d5f;background:#13212e;border-radius:7px;color:inherit;padding:8px 10px;font:inherit;min-width:0;max-width:100%}
+button,summary{cursor:pointer;font-weight:500}button:hover{background:#203547;border-color:#67e1cb}*:focus-visible{outline:2px solid #67e1cb;outline-offset:2px}
+.primary{color:#091d1b;font-weight:650;background:#67e1cb;border-color:transparent}.primary:hover{background:#91efdf}
+form,section{background:#101d29;border:1px solid #293e50;padding:14px;border-radius:12px}
+form{align-items:flex-end}label{display:grid;gap:4px;font-size:12px}label input,label select{color:#edf4fa;font-size:14px}.grow{flex:1;min-width:min(185px,100%)}.check{display:flex;align-items:center;height:38px}
+input[type=checkbox]{accent-color:#67e1cb;width:16px;height:16px}
 .head{margin:10px 0}.head strong{font-size:14px}.head input{padding:6px 10px}
-.row{padding:6px 3px;border-top:1px solid #e4e1d9;gap:5px;font-size:13px}.row div{overflow-wrap:anywhere;font-weight:600}
-.row small{font-weight:400;font-size:12px}.row button{padding:5px 8px;font-size:12px;background:transparent;border-color:transparent}.row button:hover{background:#ece8dd}.row button:last-child{color:#a44028}
-.row span{border-radius:6px;padding:3px 8px;color:#32604c;background:#e1eee6;font-size:12px;font-weight:500;margin-right:8px}
-.row .direct{background:#fae8da;color:#93411f}.row .socks{background:#e5eafa;color:#364f83}.muted{opacity:.68}
-section{margin:22px 0 16px}footer{margin:18px 0 40px;font-size:12px}#msg{color:#93411f;min-height:20px;margin-top:5px;font-size:13px}
-details{padding:9px 0;border-bottom:1px solid #e4e1d9;font-size:13px}summary{margin-bottom:5px}
+.row{padding:6px 3px;border-top:1px solid #263747;gap:5px;font-size:13px}.row div{overflow-wrap:anywhere;font-weight:600}
+.row small{font-weight:400;font-size:12px}.row button{padding:5px 8px;font-size:12px;background:transparent;border-color:transparent}.row:hover{background:#101d29}.row button:hover{background:#192f42;border-color:#394d5f}.row button:last-child{color:#ffb6ad}
+.row span{border-radius:6px;padding:3px 8px;color:#8de7d7;background:#173634;font-size:12px;font-weight:500;margin-right:8px}
+.row .direct{background:#42331f;color:#ffd299}.row .socks{background:#202f4c;color:#b7cdff}.muted{opacity:.8}.muted .grow{color:#acbdcd}
+section{margin:22px 0 16px}footer{margin:18px 0 40px;font-size:12px}#msg{color:#92e7d4;min-height:20px;margin-top:5px;font-size:13px}
+details{padding:9px 0;border-bottom:1px solid #263747;font-size:13px}summary{margin-bottom:5px;color:#b4c6d6}summary:hover{color:#67e1cb}
 @media(min-width:850px){.row br{display:none}.row small{display:inline-block;margin-left:12px}}
-@media(max-width:650px){.row .grow{min-width:100%}.head input,form label:not(.check){width:100%}header{gap:7px}.row button{padding:8px 4px}.row span{margin-right:0}input,label input,label select{font-size:16px}.row{padding:9px 0}}
+@media(max-width:650px){.row .grow{min-width:100%}.head input,form label:not(.check){width:100%}header{gap:7px}.row button{padding:8px 4px}.row span{margin-right:0}input,label input,label select{font-size:16px}.row button{min-height:38px}.row{padding:9px 0}}
 </style>
-<header><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#ffca05"/><rect x="2" y="2" width="28" height="28" rx="4" fill="none" stroke="#151515" stroke-width="1.5"/><path d="M5 20V5h6a5.5 5.5 0 0 1 0 11H9v4zm4-8h2a1.5 1.5 0 0 0 0-3H9zm8 8V5h6a5.5 5.5 0 0 1 0 11h-2v4zm4-8h2a1.5 1.5 0 0 0 0-3h-2zM5 23h16v-2l6 3.5-6 3.5v-2H5z" fill-rule="evenodd"/></svg><strong>ProxyPilot</strong><small class="push">v0.3.0</small><button id="logout" hidden>Abmelden</button></header>
+<header><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#ffca05"/><rect x="2" y="2" width="28" height="28" rx="4" fill="none" stroke="#151515" stroke-width="1.5"/><path d="M5 20V5h6a5.5 5.5 0 0 1 0 11H9v4zm4-8h2a1.5 1.5 0 0 0 0-3H9zm8 8V5h6a5.5 5.5 0 0 1 0 11h-2v4zm4-8h2a1.5 1.5 0 0 0 0-3h-2zM5 23h16v-2l6 3.5-6 3.5v-2H5z" fill-rule="evenodd"/></svg><strong>ProxyPilot</strong><small class="push">v0.3.3</small><button id="logout" hidden>Abmelden</button></header>
 <main><h1>Domainregeln</h1>
 <p>Lege fest, welche Domains über den Proxy laufen. Für alle anderen gilt das Standardnetz.</p>
 <form id="editor">
